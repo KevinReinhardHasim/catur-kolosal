@@ -1,0 +1,6 @@
+# Konfigurasi lokal aplikasi Claude (server preview)
+.claude/
+
+# Berkas sistem
+.DS_Store
+Thumbs.db

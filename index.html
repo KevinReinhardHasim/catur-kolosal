@@ -1,0 +1,421 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catur Kolosal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+  /* Layout: adegan 3D layar penuh; panel permainan mengambang di kanan (lembar bawah di ponsel); dialog di tengah. */
+  :root {
+    --ink: #0a0b11;
+    --panel: rgba(13, 14, 21, 0.82);
+    --panel-solid: #12131b;
+    --stone: #ddd3c1;
+    --muted: #9b937f;
+    --bronze: #c79c57;
+    --line: rgba(199, 156, 87, 0.26);
+    --anime: #5fd8ff;
+    --barbar: #ff7a33;
+    --good: #7fd69a;
+    --warn: #f0c050;
+    --bad: #ff5a4a;
+    --display: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+    --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+    --fig: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", serif;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--ink); color: var(--stone); font-family: var(--body); font-size: 15px; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #fx2d, #flash { position: fixed; inset: 0; pointer-events: none; }
+  #fx2d { width: 100%; height: 100%; }
+  #flash { opacity: 0; mix-blend-mode: screen; }
+
+  button, input, select { font: inherit; color: var(--stone); }
+  button {
+    cursor: pointer; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 4px;
+    padding: 8px 10px; transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover:not(:disabled) { background: rgba(199, 156, 87, 0.12); border-color: var(--bronze); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--bronze); outline-offset: 2px; }
+  button:disabled { opacity: 0.38; cursor: default; }
+  button[aria-pressed="true"] { background: rgba(199, 156, 87, 0.22); border-color: var(--bronze); }
+  button.primary { background: var(--bronze); color: #1a1208; border-color: var(--bronze); font-weight: 700; }
+  button.primary:hover:not(:disabled) { background: #d8ad66; }
+  input[type="text"], select { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; min-width: 0; }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--stone); }
+
+  /* --- Bilah atas --- */
+  .topbar {
+    position: fixed; left: 0; top: 0; display: flex; align-items: flex-start; gap: 16px; pointer-events: none;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand { display: grid; gap: 2px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); }
+  .brand h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(20px, 2.6vw, 30px); letter-spacing: 0.08em; }
+  .brand p { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bronze); }
+  .top-actions { display: flex; gap: 6px; }
+  .top-actions button { background: var(--panel); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+  /* --- Panel permainan --- */
+  #hud {
+    position: fixed; top: 0; right: 0; width: 250px; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-left: 0;
+    padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+  }
+  #hud > * { pointer-events: auto; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .player { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; }
+  .player .name { font-size: 14px; }
+  .player .caps { font-size: 13px !important; min-height: 0 !important; }
+  .lastmove { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .lastmove span { color: var(--stone); font-family: var(--fig), var(--body); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lastmove button { padding: 3px 8px; font-size: 12px; flex: none; }
+  #movesWrap { display: grid; gap: 6px; }
+  .player .chip { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); }
+  .player .chip.w { background: radial-gradient(circle at 35% 30%, #fff, #cfc6b4); }
+  .player .chip.b { background: radial-gradient(circle at 35% 30%, #5a5866, #16151b); }
+  .player .who { min-width: 0; display: grid; gap: 2px; }
+  .player .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player .caps { font-family: var(--fig); font-size: 15px; color: var(--muted); min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player .caps b { font-family: var(--body); font-size: 12px; color: var(--stone); margin-left: 4px; }
+  .clock { font-family: var(--display); font-size: 16px; font-variant-numeric: tabular-nums; padding: 3px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); min-width: 58px; text-align: center; }
+  .player.active { border-color: var(--bronze); box-shadow: 0 0 0 1px var(--bronze) inset; }
+  .player.active .clock { background: var(--bronze); color: #1a1208; }
+  .player.low .clock { background: var(--bad); color: #fff; }
+  .clock.off { display: none; }
+
+  .side { flex: none; display: flex; flex-direction: column; padding: 8px 10px; gap: 8px; }
+  #status { font-size: 13px !important; }
+  #status { font-size: 14px; line-height: 1.35; color: var(--stone); min-height: 20px; }
+  #status.alert { color: var(--bad); font-weight: 700; }
+  #moveList { max-height: 150px; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 34px 1fr 1fr; align-content: start; gap: 2px 4px; font-size: 14px; }
+  #moveList .num { color: var(--muted); text-align: right; padding: 3px 4px 3px 0; font-variant-numeric: tabular-nums; }
+  #moveList button { text-align: left; padding: 3px 6px; border: 0; background: transparent; font-family: var(--body); white-space: nowrap; }
+  #moveList button .f { font-family: var(--fig); }
+  #moveList button.on { background: rgba(199, 156, 87, 0.28); }
+  .tag { font-weight: 700; margin-left: 3px; }
+  .tag.t1 { color: var(--bad); } .tag.t2 { color: var(--barbar); } .tag.t3 { color: var(--warn); }
+  .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .nav button { padding: 4px; text-align: center; }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .actions button { padding: 5px 2px; font-size: 12px; text-align: center; }
+  #analysisBox { font-size: 13px; line-height: 1.45; color: var(--muted); max-height: 140px; overflow-y: auto; }
+  #analysisBox strong { color: var(--stone); }
+  #chatBox { display: grid; gap: 6px; }
+  #chatLog { max-height: 130px; overflow-y: auto; font-size: 13px; display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+  #chatLog .n { color: var(--bronze); font-weight: 700; margin-right: 4px; }
+  #chatForm { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+
+  /* --- Dialog --- */
+  .overlay {
+    position: fixed; inset: 0; display: grid; place-items: center; background: rgba(4, 5, 9, 0.55); z-index: 20;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .dialog { width: min(520px, 100%); max-height: 100%; overflow-y: auto; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: grid; gap: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+  .dialog h2 { margin: 0; font-family: var(--display); font-size: 22px; letter-spacing: 0.06em; text-wrap: balance; }
+  .dialog h3 { margin: 0; font-family: var(--display); font-size: 12px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--bronze); }
+  .dialog p { margin: 0; line-height: 1.5; color: var(--muted); }
+  .group { display: grid; gap: 8px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { flex: 1 1 auto; text-align: center; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tabs button { font-family: var(--display); letter-spacing: 0.06em; text-align: center; padding: 10px 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row-end { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .notice { border: 1px dashed var(--line); border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .code { font-family: var(--display); font-size: 26px; letter-spacing: 0.3em; color: var(--bronze); }
+  .promo-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .promo-row button { font-family: var(--fig); font-size: 40px; padding: 10px 0; text-align: center; }
+  .promo-row small { display: block; font-family: var(--body); font-size: 12px; color: var(--muted); }
+  #pgnText { width: 100%; box-sizing: border-box; min-height: 160px; background: rgba(0, 0, 0, 0.35); color: var(--stone); border: 1px solid var(--line); border-radius: 4px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .seg [data-style="anime"][aria-pressed="true"] { border-color: var(--anime); color: var(--anime); background: rgba(95, 216, 255, 0.14); }
+  .seg [data-style="barbar"][aria-pressed="true"] { border-color: var(--barbar); color: var(--barbar); background: rgba(255, 122, 51, 0.14); }
+
+  #taskBox { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: rgba(199, 156, 87, 0.07); }
+  #taskBox strong { font-family: var(--display); letter-spacing: 0.06em; color: var(--bronze); }
+  #taskBox p { margin: 0; font-size: 13px; line-height: 1.5; }
+  .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+  .tile-grid button { text-align: left; display: grid; gap: 2px; padding: 8px 10px; }
+  .tile-grid button small { color: var(--muted); font-size: 12px; }
+  .tile-grid button.done { border-color: var(--good); }
+  .tile-grid button.done small { color: var(--good); }
+  .history { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
+  .hist-item { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .hist-item .meta { display: grid; gap: 2px; min-width: 0; font-size: 13px; }
+  .hist-item .meta b { font-size: 14px; color: var(--stone); }
+  .hist-item .meta span { color: var(--muted); }
+  .hist-item .btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .hist-item .btns button { padding: 5px 8px; font-size: 12px; }
+  .res-w { color: var(--good); } .res-l { color: var(--bad); } .res-d { color: var(--warn); }
+  #statsBox table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #statsBox td, #statsBox th { padding: 2px 4px; text-align: left; font-size: 13px; }
+  #statsBox th { color: var(--bronze); font-weight: 500; }
+  #caption { position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 25; background: rgba(8, 9, 14, 0.8); border: 1px solid var(--bronze); border-radius: 6px; padding: 10px 18px; font-family: var(--display); letter-spacing: 0.05em; font-size: 16px; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }
+  #toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--panel-solid); border: 1px solid var(--bronze); border-radius: 6px; padding: 10px 16px; font-size: 14px; z-index: 30; opacity: 0; transition: opacity 0.25s; pointer-events: none; max-width: calc(100% - 32px); }
+  #toast.show { opacity: 1; }
+  .hint { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); font-size: 13px; color: var(--muted); text-shadow: 0 1px 6px #000; pointer-events: none; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--ink); font-family: var(--display); letter-spacing: 0.2em; color: var(--bronze); font-size: 14px; text-transform: uppercase; padding: 16px; text-align: center; z-index: 40; }
+  #togglePanel { display: none; }
+
+  /* Saat potongan sinematik: sembunyikan antarmuka. */
+  #hud, .topbar, .hint { transition: opacity 0.35s; }
+  body.cinematic #hud, body.cinematic .topbar, body.cinematic .hint { opacity: 0.06; pointer-events: none; }
+
+  @media (max-width: 760px) {
+    #hud { top: auto; bottom: 0; left: 0; width: auto; max-height: 46vh; padding-left: max(16px, env(safe-area-inset-left, 0px)); gap: 6px; }
+    .player { padding: 6px 10px; }
+    .clock { font-size: 17px; min-width: 64px; }
+    .side { padding: 8px; gap: 6px; }
+    #moveList { max-height: 70px; }
+    body.panel-hidden #hud .side { display: none; }
+    #togglePanel { display: block; }
+    .hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { button, #toast, #hud, .topbar { transition: none; } }
+</style>
+
+<div id="stage"></div>
+<canvas id="fx2d"></canvas>
+<div id="flash"></div>
+
+<header class="topbar">
+  <div class="brand"><h1>Catur Kolosal</h1><p id="modeLabel">Pilih mode permainan</p></div>
+  <div class="top-actions">
+    <button id="btnMenu">Menu</button>
+    <button id="btnSettings">Pengaturan</button>
+    <button id="togglePanel" aria-label="Tampilkan atau sembunyikan panel">Panel</button>
+  </div>
+</header>
+
+<section id="hud" hidden aria-label="Panel permainan">
+  <div class="card player" id="cardTop"><span class="chip"></span><div class="who"><span class="name"></span><span class="caps"></span></div><span class="clock"></span></div>
+  <div class="card side">
+    <div id="status" role="status"></div>
+    <div id="taskBox" hidden>
+      <strong id="taskTitle"></strong>
+      <p id="taskText"></p>
+      <div id="taskActions" class="actions"></div>
+    </div>
+    <div class="lastmove"><span id="lastMove">Belum ada langkah</span><button id="toggleMoves" aria-expanded="false">Daftar ▾</button></div>
+    <div id="movesWrap" hidden>
+      <ol id="moveList" aria-label="Riwayat langkah"></ol>
+      <div class="nav">
+        <button id="navFirst" aria-label="Posisi awal">⏮</button>
+        <button id="navPrev" aria-label="Langkah sebelumnya">◀</button>
+        <button id="navNext" aria-label="Langkah berikutnya">▶</button>
+        <button id="navLive" aria-label="Posisi terkini">⏭</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="actUndo">Undo</button>
+      <button id="actHint">Saran</button>
+      <button id="actDraw">Remis</button>
+      <button id="actResign">Menyerah</button>
+      <button id="actFlip">Balik papan</button>
+      <button id="actPgn">PGN</button>
+      <button id="actAnalyze" hidden>Analisis</button>
+      <button id="actAgain" hidden>Main lagi</button>
+    </div>
+    <div id="analysisBox" hidden></div>
+    <div id="chatBox" hidden>
+      <ul id="chatLog" aria-label="Chat"></ul>
+      <form id="chatForm"><input id="chatInput" type="text" maxlength="120" placeholder="Tulis pesan…" autocomplete="off"><button id="chatSend" type="submit">Kirim</button></form>
+    </div>
+  </div>
+  <div class="card player" id="cardBottom"><span class="chip"></span><div class="who"><span class="name"></span><span class="caps"></span></div><span class="clock"></span></div>
+</section>
+
+<div class="hint">Klik atau seret bidak ke petak tujuan · Klik kanan + seret untuk memutar kamera · Scroll untuk zoom</div>
+
+<!-- Menu utama -->
+<div id="menu" class="overlay">
+  <div class="dialog" role="dialog" aria-labelledby="menuTitle">
+    <h2 id="menuTitle">Mulai Permainan</h2>
+    <div class="tabs" role="tablist">
+      <button id="tabLocal" data-tab="local" aria-pressed="true">Lokal</button>
+      <button id="tabBot" data-tab="bot" aria-pressed="false">Lawan Bot</button>
+      <button id="tabOnline" data-tab="online" aria-pressed="false">Online</button>
+      <button id="tabPuzzle" data-tab="puzzle" aria-pressed="false">Teka-teki</button>
+      <button id="tabLesson" data-tab="lesson" aria-pressed="false">Tutorial</button>
+      <button id="tabHistory" data-tab="history" aria-pressed="false">Riwayat</button>
+    </div>
+
+    <div id="panePuzzle" class="group" data-pane="puzzle" hidden>
+      <p>Temukan skakmat paksa. Semua soal sudah diperiksa otomatis dengan pencari mat.</p>
+      <div id="puzzleList" class="group"></div>
+    </div>
+    <div id="paneLesson" class="group" data-pane="lesson" hidden>
+      <p>Belajar langkah tiap bidak dan aturan khusus, satu per satu.</p>
+      <div id="lessonList" class="tile-grid"></div>
+    </div>
+    <div id="paneHistory" class="group" data-pane="history" hidden>
+      <div id="statsBox" class="notice"></div>
+      <div id="historyList" class="history"></div>
+      <div class="row-end"><button id="clearHistory">Hapus semua riwayat</button></div>
+    </div>
+
+    <div id="paneLocal" class="group" data-pane="local">
+      <p>Dua pemain bergantian di perangkat yang sama.</p>
+      <label>Waktu<select id="tcLocal"></select></label>
+      <label class="check"><input id="autoFlipMenu" type="checkbox" checked> Putar papan ke pemain yang sedang jalan</label>
+      <div class="row-end"><button id="startLocal" class="primary">Mulai</button></div>
+    </div>
+
+    <div id="paneBot" class="group" data-pane="bot" hidden>
+      <div id="ratingInfo" class="notice"></div>
+      <h3>Warna Anda</h3>
+      <div class="seg" id="botColor">
+        <button id="bcW" data-color="w" aria-pressed="true">Putih</button>
+        <button id="bcB" data-color="b" aria-pressed="false">Hitam</button>
+        <button id="bcR" data-color="random" aria-pressed="false">Acak</button>
+      </div>
+      <h3>Tingkat Bot</h3>
+      <div class="seg" id="botLevel"></div>
+      <label>Waktu<select id="tcBot"></select></label>
+      <div class="row-end"><button id="startBot" class="primary">Mulai</button></div>
+    </div>
+
+    <div id="paneOnline" class="group" data-pane="online" hidden>
+      <div id="onlineNotice" class="notice"></div>
+      <label>Nama Anda<input id="nick" type="text" maxlength="20" placeholder="mis. Raka"></label>
+      <h3>Buat Room</h3>
+      <div class="row2">
+        <label>Warna<select id="onColor"><option value="w">Putih</option><option value="b">Hitam</option><option value="random">Acak</option></select></label>
+        <label>Waktu<select id="tcOnline"></select></label>
+      </div>
+      <div class="row-end"><button id="createRoom" class="primary">Buat room</button></div>
+      <h3>Gabung Room</h3>
+      <div class="row2">
+        <label>Kode room<input id="joinCode" type="text" maxlength="8" placeholder="mis. K7QXA" autocomplete="off"></label>
+        <div style="display:grid;align-items:end"><button id="joinRoom">Gabung</button></div>
+      </div>
+      <div id="resumeRow" class="row-end" hidden><button id="resumeRoom"></button></div>
+      <p id="onlineMsg" role="status"></p>
+    </div>
+    <div class="row-end"><button id="menuClose">Tutup</button></div>
+  </div>
+</div>
+
+<!-- Pengaturan -->
+<div id="settings" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="setTitle">
+    <h2 id="setTitle">Pengaturan</h2>
+    <div class="group"><h3>Gaya efek tangkapan</h3>
+      <div class="seg" id="setStyle">
+        <button id="stAnime" data-style="anime">Anime</button>
+        <button id="stBarbar" data-style="barbar">Barbar</button>
+        <button id="stAcak" data-style="acak">Acak</button>
+      </div>
+    </div>
+    <div class="group"><h3>Animasi tangkapan</h3>
+      <div class="seg" id="setAnim">
+        <button id="anFull" data-anim="full">Sinematik</button>
+        <button id="anQuick" data-anim="quick">Cepat</button>
+        <button id="anOff" data-anim="off">Tanpa animasi</button>
+      </div>
+    </div>
+    <div class="group"><h3>Tema papan</h3><div class="seg" id="setTheme"></div></div>
+    <div class="group">
+      <label class="check"><input id="optLegal" type="checkbox"> Tampilkan langkah legal</label>
+      <label class="check"><input id="optFlip" type="checkbox"> Mode lokal: putar papan ke pemain yang jalan</label>
+      <label class="check"><input id="optSound" type="checkbox"> Efek suara</label>
+      <label class="check"><input id="optMusic" type="checkbox"> Musik latar</label>
+      <label class="check"><input id="optLife" type="checkbox"> Bidak hidup (bernapas, menoleh ke ancaman, gemetar saat skak)</label>
+    </div>
+    <div class="group"><h3>Galeri serangan khas</h3>
+      <p>Demo memakai papan sementara. Posisi permainan dikembalikan setelah demo selesai.</p>
+      <div class="seg">
+        <button id="demoPawn" data-demo="pawn">Pion · Terjangan Perisai</button>
+        <button id="demoKnight" data-demo="knight">Kuda · Hentakan Kuda</button>
+        <button id="demoBishop" data-demo="bishop">Gajah · Tebasan Sabit</button>
+        <button id="demoRook" data-demo="rook">Benteng · Hantaman Menara</button>
+        <button id="demoQueen" data-demo="queen">Menteri · Ledakan Sihir</button>
+        <button id="demoKing" data-demo="king">Raja · Titah Raja</button>
+      </div>
+    </div>
+    <div class="row-end"><button id="settingsClose" class="primary">Selesai</button></div>
+  </div>
+</div>
+
+<!-- Promosi -->
+<div id="promo" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="promoTitle">
+    <h2 id="promoTitle">Promosi pion</h2>
+    <div class="promo-row" id="promoRow"></div>
+    <div class="row-end"><button id="promoCancel">Batal</button></div>
+  </div>
+</div>
+
+<!-- Hasil -->
+<div id="gameover" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="goTitle">
+    <h2 id="goTitle"></h2>
+    <p id="goReason"></p>
+    <p id="goElo" hidden></p>
+    <div class="row-end">
+      <button id="goClose">Lihat papan</button>
+      <button id="goHighlight">Replay sorotan</button>
+      <button id="goAnalyze">Analisis partai</button>
+      <button id="goAgain" class="primary">Main lagi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Konfirmasi -->
+<div id="confirm" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="cfText">
+    <h2 id="cfText"></h2>
+    <div class="row-end"><button id="cfNo"></button><button id="cfYes" class="primary"></button></div>
+  </div>
+</div>
+
+<!-- PGN -->
+<div id="pgnBox" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="pgnTitle">
+    <h2 id="pgnTitle">PGN partai</h2>
+    <p>Salin teks ini untuk membuka partai di aplikasi catur lain.</p>
+    <textarea id="pgnText" readonly></textarea>
+    <div class="row-end"><button id="pgnClose">Tutup</button><button id="pgnCopy" class="primary">Salin</button></div>
+  </div>
+</div>
+
+<div id="caption" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="loading">Memahat bidak batu…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/chess.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/pieces.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/board.js"></script>
+<script src="js/fx-core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/debris.js"></script>
+<script src="js/camdir.js"></script>
+<script src="js/fx-capture.js"></script>
+<script src="js/markers.js"></script>
+<script src="js/moves3d.js"></script>
+<script src="js/input.js"></script>
+<script src="js/records.js"></script>
+<script src="js/life.js"></script>
+<script src="js/game.js"></script>
+<script src="js/online.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/replay.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/ui2.js"></script>
+<script src="js/main.js"></script>

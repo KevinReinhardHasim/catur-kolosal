@@ -1,4 +1,4 @@
-// Mode online lewat kapabilitas `room` di link Claude (tanpa server sendiri).
+// Mode online lewat kapabilitas `room` milik lingkungan halaman (tanpa server sendiri); di versi web tidak aktif.
 // Setiap pemain menyimpan status mutlak partai di "presence" miliknya di room bernama
 // ck-<kode>. Daftar langkah terpanjang yang konsisten dipakai oleh kedua pihak.
 (function (CK) {
@@ -176,7 +176,7 @@
   }
 
   async function enter(code) {
-    if (!(await O.available())) throw new Error('Mode online hanya berjalan saat halaman dibuka lewat link Claude.');
+    if (!(await O.available())) throw new Error('Mode online belum tersedia di versi ini.');
     await O.leave(true);
     O.code = code;
     O.named = await O.room.join('ck-' + code.toLowerCase());

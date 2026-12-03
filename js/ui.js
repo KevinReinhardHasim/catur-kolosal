@@ -289,8 +289,8 @@
     const ok = await CK.online.available();
     $('createRoom').disabled = $('joinRoom').disabled = !ok;
     n.textContent = ok
-      ? 'Lawan harus login claude.ai dan diundang ke halaman ini lewat menu Share (undangan email). Buat room, lalu kirim kodenya ke lawan. Orang ketiga dengan kode yang sama ikut sebagai penonton.'
-      : 'Mode online hanya berjalan saat halaman ini dibuka lewat link Claude (artifact). Di salinan lokal, gunakan mode Lokal atau Lawan Bot.';
+      ? 'Lawan harus diundang ke halaman ini lewat menu Share. Buat room, lalu kirim kodenya ke lawan. Orang ketiga dengan kode yang sama ikut sebagai penonton.'
+      : 'Mode online belum tersedia di versi ini. Gunakan mode Lokal atau Lawan Bot.';
     refreshResume();
   }
 
@@ -361,6 +361,8 @@
     $('autoFlipMenu').checked = G().settings.autoFlip;
 
     document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
+    // Tab Online hanya tampil bila kapabilitas room tersedia; di versi web (GitHub Pages, itch.io) disembunyikan.
+    $('tabOnline').hidden = !(window.claude && typeof window.claude.use === 'function');
     document.querySelectorAll('#botColor [data-color]').forEach(b => {
       b.onclick = () => { botColor = b.dataset.color; document.querySelectorAll('#botColor [data-color]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
     });

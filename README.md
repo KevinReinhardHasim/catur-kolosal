@@ -2,6 +2,8 @@
 
 Game catur 3D di browser dengan bidak berupa patung prajurit batu raksasa yang benar-benar bertarung saat memakan bidak lawan. Suasananya terinspirasi adegan catur sihir di film fantasi: ruang batu gelap, bidak raksasa, dan bidak yang hancur berkeping-keping.
 
+**Mainkan di browser:** https://kevinreinhardhasim.github.io/catur-kolosal/
+
 Dibuat dengan [three.js](https://threejs.org/) r128 (dimuat dari CDN). Tidak ada file gambar, model 3D, atau audio: semua tekstur, model, suara, dan musik dibuat langsung oleh kode.
 
 ## Fitur
@@ -9,7 +11,6 @@ Dibuat dengan [three.js](https://threejs.org/) r128 (dimuat dari CDN). Tidak ada
 **Mode permainan**
 - **Lokal**: dua pemain bergantian di satu perangkat.
 - **Lawan bot**: 5 level (Pemula sampai Ahli), dengan mesin catur buatan sendiri (alpha-beta + quiescence).
-- **Online**: buat room dan bagikan kodenya ke lawan. Ada chat, penonton, dan main lagi. Mode ini memakai kapabilitas `room` milik artifact Claude, jadi hanya berjalan saat dibuka lewat link artifact Claude (lihat catatan di bawah).
 - **Teka-teki**: 24 soal skakmat dalam 1–3 langkah, semuanya diverifikasi otomatis dengan pencari mat.
 - **Tutorial**: 10 pelajaran interaktif (gerak tiap bidak, rokade, en passant, promosi, skakmat, pat).
 - **Riwayat & statistik**: partai tersimpan di browser, bisa ditonton ulang, plus rekap menang/remis/kalah.
@@ -45,7 +46,7 @@ Lalu buka `http://localhost:5178`.
 
 Jalankan lewat server seperti di atas, jangan membuka `index.html` langsung dari file. Bot memuat mesinnya ke Web Worker dengan `fetch`, dan browser umumnya membatasi `fetch` untuk halaman `file://`.
 
-**Catatan mode online:** mode online memakai `window.claude.use("room")` yang hanya tersedia saat halaman dibuka sebagai artifact di claude.ai. Di salinan lokal atau di hosting lain, tab Online menampilkan pemberitahuan dan mode lainnya tetap berjalan normal.
+**Catatan:** kode mode online (room, chat, penonton) masih ada, tetapi hanya aktif di lingkungan yang menyediakan kapabilitas `room`. Di versi web ini tab Online disembunyikan dan mode lainnya berjalan normal.
 
 ## Struktur file
 
@@ -58,6 +59,6 @@ Jalankan lewat server seperti di atas, jangan membuka `index.html` langsung dari
 | `js/scene.js`, `js/board.js`, `js/themes.js`, `js/textures.js` | Ruangan, papan, tema, tekstur prosedural |
 | `js/fx-capture.js`, `js/debris.js`, `js/camdir.js`, `js/fx-core.js` | Koreografi serangan, kehancuran, kamera sinematik, partikel |
 | `js/moves3d.js`, `js/life.js`, `js/markers.js`, `js/input.js` | Animasi langkah, bidak hidup, penanda petak, kontrol klik/seret |
-| `js/game.js`, `js/online.js` | Alur permainan, jam, undo, remis, mode online |
+| `js/game.js`, `js/online.js` | Alur permainan, jam, undo, remis, mode online (nonaktif di versi web) |
 | `js/puzzles.js`, `js/modes.js`, `js/replay.js`, `js/records.js` | Teka-teki, tutorial, tonton ulang/sorotan, riwayat & Elo |
 | `js/ui.js`, `js/ui2.js`, `js/audio.js`, `js/main.js` | Antarmuka, suara & musik, titik masuk |

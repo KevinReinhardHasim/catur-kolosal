@@ -75,7 +75,7 @@
     tbl.appendChild(head);
     const row = (label, o) => { const tr = el('tr'); [label, o.w, o.d, o.l].forEach(v => tr.appendChild(el('td', '', String(v)))); tbl.appendChild(tr); };
     Object.keys(st.bot).forEach(k => row('Bot ' + CKAI.LEVELS[k].name, st.bot[k]));
-    row('Online', st.online);
+    if (st.online.w + st.online.d + st.online.l > 0) row('Online', st.online);
     box.appendChild(tbl);
 
     const list = $('historyList');
